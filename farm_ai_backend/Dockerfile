@@ -7,6 +7,8 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     TF_ENABLE_ONEDNN_OPTS=0 \
+    TF_CPP_MIN_LOG_LEVEL=2 \
+    TFHUB_CACHE_DIR=/app/.tfhub_cache \
     PORT=10000 \
     HOST=0.0.0.0 \
     OMP_NUM_THREADS=1 \
@@ -34,6 +36,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && \
     pip install --no-cache-dir -r requirements.txt
+
+# Pre-cache YAMNet model in the image so first audio diagnosis request does not stall downloading from TFHub
+RUN mkdir -p /app/.tfhub_cache && \
+    python -c "import tensorflow_hub as hub; hub.load('https://tfhub.dev/google/yamnet/1')"
 
 # Copy backend source code and model checkpoints
 COPY . .

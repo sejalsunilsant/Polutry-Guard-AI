@@ -108,9 +108,9 @@ class DiseasePredictionRepository(private val context: Context) {
             currentUrl = url
             cachedApi = try {
                 val okHttpClient = OkHttpClient.Builder()
-                    .connectTimeout(10, TimeUnit.SECONDS)
-                    .readTimeout(15, TimeUnit.SECONDS)
-                    .writeTimeout(15, TimeUnit.SECONDS)
+                    .connectTimeout(15, TimeUnit.SECONDS)
+                    .readTimeout(90, TimeUnit.SECONDS)
+                    .writeTimeout(60, TimeUnit.SECONDS)
                     .build()
 
                 Retrofit.Builder()
