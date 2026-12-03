@@ -66,7 +66,14 @@ class AudioPredictor:
                 print(f"[AudioPredictor] Error loading XGBoost model: {e}")
                 self._xgb_model = None
         else:
-            print(f"[AudioPredictor] Warning: sound_xgb_model.json not found in paths: {model_path}")
+            base_dir = os.path.dirname(os.path.abspath(__file__))
+            backend_dir = os.path.abspath(os.path.join(base_dir, ".."))
+            searched_paths = [
+                os.path.join(backend_dir, "ml", "model", "sound_xgb_model.json"),
+                os.path.join(backend_dir, "ML_Models", "sound_xgb_model.json"),
+                os.path.join(backend_dir, "..", "ML_Models", "sound_xgb_model.json"),
+            ]
+            print(f"[AudioPredictor] Warning: sound_xgb_model.json not found in paths: {searched_paths}")
 
         # 2. Load Class Metadata
         if class_path and os.path.exists(class_path):

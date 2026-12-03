@@ -425,19 +425,13 @@ def upload_media_bytes(file_bytes, bucket_name, folder, file_name):
     """
     Uploads raw file bytes to Supabase Storage and returns the public URL.
     """
-    from data.supabase_client import supabase
+    from data.supabase_client import supabase, ensure_storage_bucket
     if not supabase:
         print(f"[Supabase Storage Fallback] Mock upload for file bytes: {file_name}")
         return f"https://mock-supabase.co/storage/v1/object/public/{bucket_name}/{folder}/{file_name}"
     try:
         # Ensure bucket exists
-        try:
-            supabase.storage.get_bucket(bucket_name)
-        except Exception:
-            try:
-                supabase.storage.create_bucket(bucket_name, {"public": True})
-            except Exception as ce:
-                print(f"[Supabase Storage Warning] Could not create bucket: {ce}")
+        ensure_storage_bucket(bucket_name, public=True)
                 
         path_in_bucket = f"{folder}/{file_name}"
         supabase.storage.from_(bucket_name).upload(

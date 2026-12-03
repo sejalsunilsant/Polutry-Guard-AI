@@ -204,6 +204,26 @@ class TestTelemetrySchedulerAndCleanup(unittest.TestCase):
             self.assertEqual(prev["humidity"], 63.0)
             self.assertEqual(prev["ammonia"], 5.2)
 
+    def test_ensure_storage_bucket_skips_create_when_list_succeeds(self):
+        fake_sb = _FakeSupabase(lambda *args: _FakeResponse([]))
+        fake_sb.storage.get_bucket.side_effect = Exception("404 Bucket not found")
+        fake_sb.storage.from_.return_value.list.return_value = [{"name": "audio"}]
+
+        with patch.object(supabase_client, "supabase", fake_sb):
+            ok = supabase_client.ensure_storage_bucket("poultry-media", public=True)
+            self.assertTrue(ok)
+            fake_sb.storage.create_bucket.assert_not_called()
+
+    def test_ensure_storage_bucket_passes_options_keyword(self):
+        fake_sb = _FakeSupabase(lambda *args: _FakeResponse([]))
+        fake_sb.storage.get_bucket.side_effect = Exception("404 Bucket not found")
+        fake_sb.storage.from_.return_value.list.side_effect = Exception("404 Bucket not found")
+
+        with patch.object(supabase_client, "supabase", fake_sb):
+            ok = supabase_client.ensure_storage_bucket("poultry-media", public=True)
+            self.assertTrue(ok)
+            fake_sb.storage.create_bucket.assert_called_once_with("poultry-media", options={"public": True})
+
 
 if __name__ == "__main__":
     unittest.main()
