@@ -224,9 +224,9 @@ def _fetch_telemetry_status(farm_id):
             if daily_res.data and len(daily_res.data) > 0:
                 d = daily_res.data[0]
                 prev = {
-                    "temperature": d.get("avg_temperature"),
-                    "humidity": d.get("avg_humidity"),
-                    "ammonia": d.get("avg_ammonia"),
+                    "temperature": d.get("temp_avg") if d.get("temp_avg") is not None else d.get("avg_temperature"),
+                    "humidity": d.get("hum_avg") if d.get("hum_avg") is not None else d.get("avg_humidity"),
+                    "ammonia": d.get("ammonia_avg") if d.get("ammonia_avg") is not None else d.get("avg_ammonia"),
                     "sound_level": 50.0,
                     "created_at": d.get("date")
                 }

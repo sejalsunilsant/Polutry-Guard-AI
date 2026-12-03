@@ -37,11 +37,11 @@ class ThingSpeakService:
         for key, label in channel_info.items():
             if key.startswith("field") and isinstance(label, str):
                 label_lower = label.strip().lower()
-                if any(k in label_lower for k in ["temperature", "temp", "celsius", "celcius"]):
+                if any(k in label_lower for k in ["temperature", "temprature", "temp", "celsius", "celcius"]):
                     field_mapping[key] = "temperature"
                 elif any(k in label_lower for k in ["humidity", "hum", "moisture"]):
                     field_mapping[key] = "humidity"
-                elif any(k in label_lower for k in ["ammonia", "nh3", "gas", "ppm"]):
+                elif any(k in label_lower for k in ["ammonia", "nh3", "nh₃", "gas", "ppm"]):
                     field_mapping[key] = "ammonia"
                 elif any(k in label_lower for k in ["sound_url", "audiourl"]):
                     field_mapping[key] = "sound_url"

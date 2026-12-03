@@ -1906,70 +1906,79 @@ def safe_cleanup_telemetry(device_id, date_str, start_time, end_time):
     if not supabase:
         return False
     try:
-        # 1. Verify aggregation exists
+        # 1. Fetch raw telemetry records first; nothing to clean on gap days
+        raw_res = supabase.table("sensor_telemetry")\
+            .select("id, sound_url, image_url")\
+            .eq("device_id", device_id)\
+            .gte("created_at", start_time)\
+            .lte("created_at", end_time)\
+            .execute()
+
+        if not raw_res.data:
+            return True
+
+        # 2. Verify daily aggregation exists before deleting raw rows
         check_res = supabase.table("daily_telemetry")\
             .select("id")\
             .eq("device_id", device_id)\
             .eq("date", date_str)\
             .execute()
-        if check_res.data and len(check_res.data) > 0:
-            # 2. Fetch raw telemetry records to identify media files
-            raw_res = supabase.table("sensor_telemetry")\
-                .select("sound_url, image_url")\
-                .eq("device_id", device_id)\
-                .gte("created_at", start_time)\
-                .lte("created_at", end_time)\
-                .execute()
-                
-            if raw_res.data:
-                for record in raw_res.data:
-                    sound_url = record.get("sound_url")
-                    image_url = record.get("image_url")
-                    
-                    # Check sound media
-                    if sound_url and "supabase.co" in sound_url:
-                        # Check if referenced in disease_events
-                        res_sound = supabase.table("disease_events")\
-                            .select("id")\
-                            .eq("representative_sound_url", sound_url)\
-                            .execute()
-                        if not res_sound.data:
-                            # Not referenced, delete from storage
-                            rel_path = get_relative_path_from_url(sound_url, "poultry-media")
-                            if rel_path:
-                                try:
-                                    supabase.storage.from_("poultry-media").remove([rel_path])
-                                    print(f"[Supabase Storage Cleanup] Deleted sound clip: {rel_path}")
-                                except Exception as se:
-                                    print(f"[Supabase Storage Cleanup Error] Failed to delete sound {rel_path}: {se}")
-                                    
-                    # Check image media
-                    if image_url and "supabase.co" in image_url:
-                        res_image = supabase.table("disease_events")\
-                            .select("id")\
-                            .eq("representative_image_url", image_url)\
-                            .execute()
-                        if not res_image.data:
-                            rel_path = get_relative_path_from_url(image_url, "poultry-media")
-                            if rel_path:
-                                try:
-                                    supabase.storage.from_("poultry-media").remove([rel_path])
-                                    print(f"[Supabase Storage Cleanup] Deleted image: {rel_path}")
-                                except Exception as ie:
-                                    print(f"[Supabase Storage Cleanup Error] Failed to delete image {rel_path}: {ie}")
-            
-            # 3. Delete raw rows
-            supabase.table("sensor_telemetry")\
-                .delete()\
-                .eq("device_id", device_id)\
-                .gte("created_at", start_time)\
-                .lte("created_at", end_time)\
-                .execute()
-            print(f"[Supabase Cleanup] Safely deleted raw telemetry for device {device_id} on {date_str}")
-            return True
-        else:
+        if not (check_res.data and len(check_res.data) > 0):
             print(f"[Supabase Cleanup Warning] Skipping telemetry deletion for device {device_id} on {date_str}: No daily aggregation found!")
             return False
+
+        for record in raw_res.data:
+            sound_url = record.get("sound_url")
+            image_url = record.get("image_url")
+            
+            # Check sound media
+            if sound_url and "supabase.co" in sound_url:
+                # Check if referenced in disease_events
+                res_sound = supabase.table("disease_events")\
+                    .select("id")\
+                    .eq("representative_sound_url", sound_url)\
+                    .execute()
+                if not res_sound.data:
+                    # Not referenced, delete from storage
+                    rel_path = get_relative_path_from_url(sound_url, "poultry-media")
+                    if rel_path:
+                        try:
+                            supabase.storage.from_("poultry-media").remove([rel_path])
+                            print(f"[Supabase Storage Cleanup] Deleted sound clip: {rel_path}")
+                        except Exception as se:
+                            print(f"[Supabase Storage Cleanup Error] Failed to delete sound {rel_path}: {se}")
+                            
+            # Check image media
+            if image_url and "supabase.co" in image_url:
+                res_image = supabase.table("disease_events")\
+                    .select("id")\
+                    .eq("representative_image_url", image_url)\
+                    .execute()
+                if not res_image.data:
+                    rel_path = get_relative_path_from_url(image_url, "poultry-media")
+                    if rel_path:
+                        try:
+                            supabase.storage.from_("poultry-media").remove([rel_path])
+                            print(f"[Supabase Storage Cleanup] Deleted image: {rel_path}")
+                        except Exception as ie:
+                            print(f"[Supabase Storage Cleanup Error] Failed to delete image {rel_path}: {ie}")
+        
+        # 3. Delete raw rows
+        del_res = supabase.table("sensor_telemetry")\
+            .delete()\
+            .eq("device_id", device_id)\
+            .gte("created_at", start_time)\
+            .lte("created_at", end_time)\
+            .execute()
+        deleted_count = len(del_res.data) if del_res and del_res.data else 0
+        if deleted_count == 0:
+            print(
+                f"[Supabase Cleanup Warning] Deleted 0 raw telemetry rows for device {device_id} on {date_str} "
+                f"(expected {len(raw_res.data)}). Check Supabase RLS DELETE policy or SUPABASE_SERVICE_ROLE_KEY."
+            )
+            return False
+        print(f"[Supabase Cleanup] Safely deleted {deleted_count} raw telemetry rows for device {device_id} on {date_str}")
+        return True
     except Exception as e:
         print(f"[Supabase Error] safe_cleanup_telemetry failed for device {device_id} on {date_str}: {e}")
         return False

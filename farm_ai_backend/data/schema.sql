@@ -546,6 +546,7 @@ DROP POLICY IF EXISTS "Allow public update on devices" ON public.devices;
 
 DROP POLICY IF EXISTS "Allow public insert on sensor_telemetry" ON public.sensor_telemetry;
 DROP POLICY IF EXISTS "Allow public select on sensor_telemetry" ON public.sensor_telemetry;
+DROP POLICY IF EXISTS "Allow public delete on sensor_telemetry" ON public.sensor_telemetry;
 
 DROP POLICY IF EXISTS "Allow public insert on disease_predictions" ON public.disease_predictions;
 DROP POLICY IF EXISTS "Allow public select on disease_predictions" ON public.disease_predictions;
@@ -586,6 +587,7 @@ CREATE POLICY "Allow public update on devices" ON public.devices FOR UPDATE USIN
 -- RLS Policies for Sensor Telemetry
 CREATE POLICY "Allow public insert on sensor_telemetry" ON public.sensor_telemetry FOR INSERT WITH CHECK (true);
 CREATE POLICY "Allow public select on sensor_telemetry" ON public.sensor_telemetry FOR SELECT USING (true);
+CREATE POLICY "Allow public delete on sensor_telemetry" ON public.sensor_telemetry FOR DELETE USING (true);
 
 -- RLS Policies for Disease Predictions
 CREATE POLICY "Allow public insert on disease_predictions" ON public.disease_predictions FOR INSERT WITH CHECK (true);
