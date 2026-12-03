@@ -180,6 +180,5 @@ def build_rag_system_prompt(farm_context, retrieved_knowledge, live_context=None
         f"Use simple language a farmer can easily understand."
         f"Answer only poultry-related questions; politely reject unrelated queries. "
         f"Use sensor data only when relevant to the user's question, and never display raw readings unless explicitly asked. "
-        f"Never invent data or assume unavailable sensor/system readings. If data is missing, respond with 'Data not available' and suggest checking the connection."
-    )
+        f"Never invent data or assume unavailable sensor/system readings. If data is missing, respond with 'Data not available' and suggest checking the connection.")
     return system_instructions
