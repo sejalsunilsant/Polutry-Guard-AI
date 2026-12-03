@@ -88,14 +88,16 @@ class AudioPredictor:
 
     def _get_yamnet(self):
         if self._yamnet_model is None:
-            try:
-                print("[AudioPredictor] Loading YAMNet model for inference...")
-                import tensorflow_hub as hub
-                self._yamnet_model = hub.load("https://tfhub.dev/google/yamnet/1")
-                print("[AudioPredictor] YAMNet model loaded.")
-            except Exception as e:
-                print(f"[AudioPredictor] Failed to load YAMNet: {e}")
-                self._yamnet_model = None
+            with self._lock:
+                if self._yamnet_model is None:
+                    try:
+                        print("[AudioPredictor] Loading YAMNet model for inference...")
+                        import tensorflow_hub as hub
+                        self._yamnet_model = hub.load("https://tfhub.dev/google/yamnet/1")
+                        print("[AudioPredictor] YAMNet model loaded.")
+                    except Exception as e:
+                        print(f"[AudioPredictor] Failed to load YAMNet: {e}")
+                        self._yamnet_model = None
         return self._yamnet_model
 
     def extract_features(self, audio_source, sr=16000, duration=5.0):
