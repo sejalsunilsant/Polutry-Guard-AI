@@ -1,0 +1,12 @@
+{
+  "classes": [
+    "Healthy",
+    "Sick"
+  ],
+  "mapping": {
+    "0": "Healthy",
+    "1": "Sick"
+  },
+  "scope": "binary_respiratory_flock_distress",
+  "description": "Binary acoustic classifier for flock respiratory distress and coughing patterns."
+}

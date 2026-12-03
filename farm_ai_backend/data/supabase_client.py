@@ -176,6 +176,31 @@ def clean_and_parse_ts(ts_str):
     except Exception:
         return None
 
+def ensure_storage_bucket(bucket_name, public=True):
+    """
+    Verify a Supabase Storage bucket is accessible, creating it only if missing.
+    Works with both service_role keys (get_bucket) and anon keys (from_.list).
+    """
+    if not supabase:
+        return False
+    try:
+        supabase.storage.get_bucket(bucket_name)
+        return True
+    except Exception:
+        pass
+    try:
+        supabase.storage.from_(bucket_name).list()
+        return True
+    except Exception:
+        pass
+    try:
+        supabase.storage.create_bucket(bucket_name, options={"public": public})
+        return True
+    except Exception as ce:
+        print(f"[Supabase Storage Warning] Could not create bucket '{bucket_name}': {ce}")
+        return False
+
+
 def upload_media_from_url(url, bucket_name, folder, file_name):
     """
     Downloads a file from url and uploads it to a Supabase Storage bucket.
@@ -199,13 +224,7 @@ def upload_media_from_url(url, bucket_name, folder, file_name):
         file_content = resp.content
         
         # 2. Ensure bucket exists
-        try:
-            supabase.storage.get_bucket(bucket_name)
-        except Exception:
-            try:
-                supabase.storage.create_bucket(bucket_name, {"public": True})
-            except Exception as ce:
-                print(f"[Supabase Storage Warning] Could not create bucket: {ce}")
+        ensure_storage_bucket(bucket_name, public=True)
                 
         # 3. Upload to Supabase Storage
         path_in_bucket = f"{folder}/{file_name}"
